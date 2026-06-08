@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>청소 검사</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Outfit', sans-serif; background: #f5f7f6; min-height: 100vh; }
+
+  .wrap { max-width: 480px; margin: 0 auto; padding: 1.2rem 1rem 3rem; }
+
+  .header { margin-bottom: 1.2rem; }
+  .date-badge { font-size: 13px; color: #6b7c74; margin-bottom: 4px; }
+  .title-row { display: flex; align-items: center; gap: 10px; }
+  .title { font-size: 22px; font-weight: 600; color: #1a2e27; }
+
+  .day-tabs { display: flex; gap: 6px; margin-bottom: 1.2rem; }
+  .day-tab {
+    flex: 1; padding: 8px 0; border-radius: 10px; font-size: 14px; font-weight: 500;
+    border: 1.5px solid #dde8e3; background: #fff; color: #7a9a8c; cursor: pointer;
+    transition: all 0.15s; font-family: 'Outfit', sans-serif;
+  }
+  .day-tab.active { background: #1D9E75; border-color: #1D9E75; color: #fff; }
+  .day-tab.today-marker { border-color: #1D9E75; color: #1D9E75; }
+
+  .progress-wrap { background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 1rem; border: 1px solid #e8f0ec; }
+  .progress-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .progress-text { font-size: 13px; color: #5a7a6c; }
+  .progress-pct { font-size: 15px; font-weight: 600; color: #1D9E75; }
+  .bar-bg { background: #e8f0ec; border-radius: 6px; height: 7px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #1D9E75, #5DCAA5); border-radius: 6px; transition: width 0.35s ease; }
+
+  .task-card {
+    background: #fff; border: 1.5px solid #e8f0ec; border-radius: 14px;
+    padding: 12px 14px; margin-bottom: 8px; display: flex; align-items: flex-start;
+    gap: 12px; cursor: pointer; transition: all 0.15s; -webkit-tap-highlight-color: transparent;
+  }
+  .task-card:active { transform: scale(0.985); }
+  .task-card.done { border-color: #9FE1CB; background: #f0fbf6; }
+
+  .check-box {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 2px solid #c8ddd6; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px; transition: all 0.15s;
+  }
+  .task-card.done .check-box { background: #1D9E75; border-color: #1D9E75; }
+  .check-icon { display: none; }
+  .task-card.done .check-icon { display: block; }
+
+  .task-info { flex: 1; min-width: 0; }
+  .task-name { font-size: 14px; font-weight: 500; color: #1a2e27; margin-bottom: 2px; }
+  .task-card.done .task-name { color: #8aac9c; text-decoration: line-through; }
+  .task-person { font-size: 13px; color: #6b8c7e; display: flex; align-items: center; gap: 4px; }
+
+  .comment-row { display: flex; gap: 6px; margin-top: 7px; }
+  .comment-input {
+    flex: 1; font-size: 13px; font-family: 'Outfit', sans-serif;
+    padding: 5px 10px; border-radius: 8px;
+    border: 1px solid #dde8e3; background: #f5f7f6; color: #1a2e27;
+    height: 30px; transition: border-color 0.15s;
+  }
+  .comment-input:focus { outline: none; border-color: #1D9E75; background: #fff; }
+  .comment-input::placeholder { color: #aabdb5; }
+
+  .history-btn {
+    width: 100%; margin-top: 1.2rem; padding: 11px;
+    border-radius: 12px; border: 1.5px solid #dde8e3;
+    background: #fff; color: #6b8c7e; font-size: 14px; font-weight: 500;
+    font-family: 'Outfit', sans-serif; cursor: pointer; display: flex;
+    align-items: center; justify-content: center; gap: 6px;
+  }
+  .history-btn:active { background: #f0f7f3; }
+
+  .history-panel { margin-top: 1rem; display: none; }
+  .history-panel.open { display: block; }
+  .hist-date-header {
+    font-size: 12px; font-weight: 600; color: #5a7a6c;
+    letter-spacing: 0.05em; text-transform: uppercase;
+    margin: 1rem 0 0.4rem; padding-left: 2px;
+  }
+  .hist-item {
+    font-size: 13px; color: #8aac9c; padding: 6px 0;
+    border-bottom: 1px solid #eef3f0; display: flex; align-items: center; gap: 6px;
+  }
+  .hist-item.done { color: #0F6E56; }
+  .hist-icon { font-size: 12px; flex-shrink: 0; }
+  .hist-comment { color: #8aac9c; font-size: 12px; }
+
+  .no-record { font-size: 14px; color: #aabdb5; text-align: center; padding: 2.5rem 0; }
+  .badge-today { font-size: 11px; background: #e8f7f1; color: #0F6E56; border-radius: 6px; padding: 2px 7px; font-weight: 500; }
+  .no-tasks-msg { text-align: center; padding: 2.5rem 0; font-size: 14px; color: #aabdb5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="date-badge" id="dateBadge"></div>
+    <div class="title-row">
+      <div class="title">🧹 청소 검사</div>
+      <span class="badge-today" id="todayBadge" style="display:none">오늘</span>
+    </div>
+  </div>
+
+  <div class="day-tabs" id="dayTabs"></div>
+
+  <div class="progress-wrap">
+    <div class="progress-top">
+      <span class="progress-text" id="progressText">0 / 12 완료</span>
+      <span class="progress-pct" id="progressPct">0%</span>
+    </div>
+    <div class="bar-bg"><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+  </div>
+
+  <div id="taskList"></div>
+
+  <button class="history-btn" onclick="toggleHistory()">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="1 4 1 10 7 10"></polyline>
+      <path d="M3.51 15a9 9 0 1 0 .49-3.5"></path>
+    </svg>
+    지난 기록 보기
+  </button>
+  <div class="history-panel" id="historyPanel"></div>
+
+</div>
+
+<script>
+const TASKS = {
+  mon: [
+    { id:"m1", zone:"1분단/2분단 쓸기", person:"문준영" },
+    { id:"m2", zone:"3분단/교실 앞뒤 쓸기", person:"김민교" },
+    { id:"m3", zone:"1분단/2분단 닦기", person:"문주성" },
+    { id:"m4", zone:"3분단/교실 앞뒤 닦기", person:"김다온" },
+    { id:"m5", zone:"복도 (3학년 교무실~상담실 앞)", person:"윤예나" },
+    { id:"m6", zone:"본동 중앙 계단 (1층~2층)", person:"송아윤" },
+    { id:"m7", zone:"사물함/창문틀/교탁 닦기", person:"손현준" },
+    { id:"m8", zone:"청소도구함, 분리수거함, 우산꽂이 정리", person:"김태호" },
+    { id:"m9", zone:"책상 줄 맞추기 1", person:"연시은" },
+    { id:"m10", zone:"책상 줄 맞추기 2", person:"한예준" },
+  ],
+  tue: [
+    { id:"t1", zone:"1분단/2분단 쓸기", person:"문준영" },
+    { id:"t2", zone:"3분단/교실 앞뒤 쓸기", person:"강정해" },
+    { id:"t3", zone:"1분단/2분단 닦기", person:"성가온" },
+    { id:"t4", zone:"3분단/교실 앞뒤 닦기", person:"장연아" },
+    { id:"t5", zone:"복도 (3학년 교무실~상담실 앞)", person:"정예희" },
+    { id:"t6", zone:"본동 중앙 계단 (1층~2층)", person:"송아윤" },
+    { id:"t7", zone:"사물함/창문틀/교탁 닦기", person:"손현준" },
+    { id:"t8", zone:"청소도구함, 분리수거함, 우산꽂이 정리", person:"김태영" },
+    { id:"t9", zone:"책상 줄 맞추기 1", person:"신유겸" },
+    { id:"t10", zone:"책상 줄 맞추기 2", person:"한예준" },
+  ],
+  thu: [
+    { id:"th1", zone:"1분단/2분단 쓸기", person:"김수현" },
+    { id:"th2", zone:"3분단/교실 앞뒤 쓸기", person:"강정해" },
+    { id:"th3", zone:"1분단/2분단 닦기", person:"성가온" },
+    { id:"th4", zone:"3분단/교실 앞뒤 닦기", person:"장연아" },
+    { id:"th5", zone:"복도 (3학년 교무실~상담실 앞)", person:"정예희" },
+    { id:"th6", zone:"본동 중앙 계단 (1층~2층)", person:"김준현" },
+    { id:"th7", zone:"사물함/창문틀/교탁 닦기", person:"김건" },
+    { id:"th8", zone:"청소도구함, 분리수거함, 우산꽂이 정리", person:"김태영" },
+    { id:"th9", zone:"책상 줄 맞추기 1", person:"신유겸" },
+    { id:"th10", zone:"책상 줄 맞추기 2", person:"최은율" },
+  ],
+  fri: [
+    { id:"f1", zone:"1분단/2분단 쓸기", person:"김수현" },
+    { id:"f2", zone:"3분단/교실 앞뒤 쓸기", person:"김민교" },
+    { id:"f3", zone:"1분단/2분단 닦기", person:"문주성" },
+    { id:"f4", zone:"3분단/교실 앞뒤 닦기", person:"김다온" },
+    { id:"f5", zone:"복도 (3학년 교무실~상담실 앞)", person:"윤예나" },
+    { id:"f6", zone:"본동 중앙 계단 (1층~2층)", person:"김준현" },
+    { id:"f7", zone:"사물함/창문틀/교탁 닦기", person:"김건" },
+    { id:"f8", zone:"청소도구함, 분리수거함, 우산꽂이 정리", person:"김태호" },
+    { id:"f9", zone:"책상 줄 맞추기 1", person:"연시은" },
+    { id:"f10", zone:"책상 줄 맞추기 2", person:"최은율" },
+  ]
+};
+
+const DAY_KEYS = ["mon","tue","thu","fri"];
+const DAY_LABELS = { mon:"월요일", tue:"화요일", thu:"목요일", fri:"금요일" };
+const JS_DAY_MAP = { 1:"mon", 2:"tue", 4:"thu", 5:"fri" };
+
+const today = new Date();
+const todayDayKey = JS_DAY_MAP[today.getDay()] || null;
+const dateStr = today.toLocaleDateString("ko-KR",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
+document.getElementById("dateBadge").textContent = dateStr;
+
+let currentDay = todayDayKey || "mon";
+let state = {};
+
+function todayDateKey() {
+  return today.toISOString().slice(0,10);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem("cleaning_inspection_v2");
+    if (raw) state = JSON.parse(raw);
+  } catch(e) { state = {}; }
+}
+
+function saveState() {
+  try { localStorage.setItem("cleaning_inspection_v2", JSON.stringify(state)); } catch(e) {}
+}
+
+function getTaskState(taskId) {
+  const dk = todayDateKey();
+  return (state[dk] && state[dk][taskId]) || { done: false, comment: "" };
+}
+
+function setTaskDone(taskId, done) {
+  const dk = todayDateKey();
+  if (!state[dk]) state[dk] = {};
+  if (!state[dk][taskId]) state[dk][taskId] = { done: false, comment: "" };
+  state[dk][taskId].done = done;
+  saveState();
+  renderTasks();
+  renderProgress();
+}
+
+function setComment(taskId, val) {
+  const dk = todayDateKey();
+  if (!state[dk]) state[dk] = {};
+  if (!state[dk][taskId]) state[dk][taskId] = { done: false, comment: "" };
+  state[dk][taskId].comment = val;
+  saveState();
+}
+
+function renderTabs() {
+  const tabs = document.getElementById("dayTabs");
+  tabs.innerHTML = DAY_KEYS.map(k => {
+    let cls = "day-tab";
+    if (currentDay === k) cls += " active";
+    else if (todayDayKey === k) cls += " today-marker";
+    return `<button class="${cls}" onclick="switchDay('${k}')">${DAY_LABELS[k]}</button>`;
+  }).join("");
+
+  const badge = document.getElementById("todayBadge");
+  if (currentDay === todayDayKey) badge.style.display = "";
+  else badge.style.display = "none";
+}
+
+function renderProgress() {
+  const tasks = TASKS[currentDay] || [];
+  const doneCount = tasks.filter(t => getTaskState(t.id).done).length;
+  const pct = tasks.length ? Math.round(doneCount / tasks.length * 100) : 0;
+  document.getElementById("progressText").textContent = `${doneCount} / ${tasks.length} 완료`;
+  document.getElementById("progressPct").textContent = `${pct}%`;
+  document.getElementById("barFill").style.width = pct + "%";
+}
+
+function renderTasks() {
+  const tasks = TASKS[currentDay] || [];
+  const list = document.getElementById("taskList");
+  if (!tasks.length) {
+    list.innerHTML = `<div class="no-tasks-msg">이 날은 청소 일정이 없어요</div>`;
+    return;
+  }
+  list.innerHTML = tasks.map(t => {
+    const ts = getTaskState(t.id);
+    return `<div class="task-card${ts.done?" done":""}" onclick="toggleTask('${t.id}', event)">
+      <div class="check-box">
+        <svg class="check-icon" width="13" height="13" viewBox="0 0 13 13" fill="none">
+          <polyline points="2.5,6.5 5.5,9.5 10.5,3.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="task-info">
+        <div class="task-name">${t.zone}</div>
+        <div class="task-person">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          ${t.person}
+        </div>
+        <div class="comment-row" onclick="event.stopPropagation()">
+          <input class="comment-input" type="text" placeholder="메모 (미완료 사유 등)" value="${ts.comment.replace(/"/g,'&quot;')}"
+            oninput="setComment('${t.id}', this.value)">
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function toggleTask(taskId, e) {
+  if (e.target.classList.contains("comment-input")) return;
+  const cur = getTaskState(taskId);
+  setTaskDone(taskId, !cur.done);
+}
+
+function switchDay(day) {
+  currentDay = day;
+  renderTabs();
+  renderProgress();
+  renderTasks();
+}
+
+function toggleHistory() {
+  const panel = document.getElementById("historyPanel");
+  const isOpen = panel.classList.contains("open");
+  if (isOpen) { panel.classList.remove("open"); return; }
+
+  const allTasks = Object.values(TASKS).flat();
+  const taskMap = {};
+  allTasks.forEach(t => taskMap[t.id] = t);
+
+  const dates = Object.keys(state).sort().reverse().slice(0, 14);
+  if (!dates.length) {
+    panel.innerHTML = `<div class="no-record">저장된 기록이 없어요</div>`;
+  } else {
+    panel.innerHTML = dates.map(d => {
+      const dayData = state[d];
+      const items = Object.entries(dayData).map(([tid, ts]) => {
+        const task = taskMap[tid];
+        if (!task) return "";
+        const sym = ts.done ? "✓" : "✗";
+        const commentHtml = ts.comment ? `<span class="hist-comment"> — ${ts.comment}</span>` : "";
+        return `<div class="hist-item${ts.done?" done":""}">
+          <span class="hist-icon">${sym}</span>
+          <span>${task.zone} (${task.person})${commentHtml}</span>
+        </div>`;
+      }).filter(Boolean).join("");
+      return `<div class="hist-date-header">${d}</div>${items}`;
+    }).join("");
+  }
+  panel.classList.add("open");
+}
+
+loadState();
+renderTabs();
+renderProgress();
+renderTasks();
+</script>
+</body>
+</html>
